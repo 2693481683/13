@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' - 宠物购物商城管理系统'">订单详情 - 宠物购物商城管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <th:block th:replace="~{fragments/layout :: csrfMeta}"></th:block>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+        }
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            width: 250px;
+            padding-top: 20px;
+            z-index: 1000;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin: 5px 10px;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+        .sidebar .nav-link i { margin-right: 10px; }
+        .main-content { margin-left: 250px; padding: 20px; min-height: 100vh; }
+        .top-nav {
+            background: white;
+            padding: 15px 30px;
+            margin: -20px -20px 20px -20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .card-header {
+            background: white; border-bottom: 1px solid #eee;
+            padding: 15px 20px; font-weight: bold;
+        }
+        .info-label { color: #6c757d; font-size: 14px; margin-bottom: 5px; }
+        .info-value { font-size: 16px; font-weight: 600; }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-warning { color: #ffc107; background: #fff3cd; }
+        .status-info { color: #0dcaf0; background: #cff4fc; }
+        .status-primary { color: #0d6efd; background: #cfe2ff; }
+        .status-success { color: #198754; background: #d1e7dd; }
+        .status-secondary { color: #6c757d; background: #e2e3e5; }
+        
+        .user-dropdown { position: relative; }
+        .user-dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            min-width: 180px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 8px 0;
+            z-index: 1000;
+        }
+        .user-dropdown:hover .user-dropdown-menu { display: block; }
+        .user-dropdown-menu a {
+            display: block;
+            padding: 8px 16px;
+            color: #333;
+            text-decoration: none;
+        }
+        .user-dropdown-menu a:hover { background-color: #f8f9fa; }
+        .user-dropdown-menu .dropdown-divider {
+            height: 1px; background: #eee; margin: 4px 0;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/layout :: sidebar(activeMenu=${activeMenu})}"></div>
+
+    <div class="main-content">
+        <div class="top-nav">
+            <h5 class="mb-0">订单详情</h5>
+            <div class="d-flex align-items-center gap-3">
+                <a th:href="@{/order/list}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+                <a th:href="@{/notification/list}" class="position-relative text-decoration-none">
+                    <i class="bi bi-bell fs-5 text-secondary"></i>
+                    <span th:if="${currentUser != null and currentUser.unreadCount != null and currentUser.unreadCount > 0}"
+                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                          style="font-size: 10px; padding: 3px 6px;">
+                        <span th:text="${currentUser.unreadCount}">0</span>
+                    </span>
+                </a>
+                <div class="user-dropdown">
+                    <a href="javascript:void(0)" class="text-decoration-none text-dark">
+                        <i class="bi bi-person-circle fs-5"></i>
+                        <span class="ms-1" th:text="${currentUser != null ? currentUser.realName : '用户'}">用户</span>
+                        <i class="bi bi-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="user-dropdown-menu">
+                        <div class="px-3 py-2 border-bottom">
+                            <div class="fw-bold" th:text="${currentUser != null ? currentUser.realName : '用户'}">用户</div>
+                            <div class="text-muted small" th:text="${currentUser != null ? currentUser.username : ''}">用户名</div>
+                        </div>
+                        <a th:href="@{/dashboard}"><i class="bi bi-speedometer2 me-2"></i> 我的工作台</a>
+                        <a href="javascript:void(0)"><i class="bi bi-gear me-2"></i> 系统设置</a>
+                        <div class="dropdown-divider"></div>
+                        <form th:action="@{/logout}" method="post" style="margin: 0;">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button type="submit" class="w-100 text-start border-0 bg-transparent px-3 py-2 text-danger"
+                                    style="cursor: pointer;">
+                                <i class="bi bi-box-arrow-right me-2"></i> 退出登录
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 订单基本信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">订单编号</div>
+                        <div class="info-value" th:text="${order.orderNo}">ORD20240101001</div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">订单状态</div>
+                        <div class="info-value">
+                            <span th:class="'status-badge status-' + ${getOrderStatusStyle(order.orderStatus)}"
+                                  th:text="${getOrderStatusDesc(order.orderStatus)}">
+                                待付款
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">创建时间</div>
+                        <div class="info-value" th:text="${order.createTime}">2024-01-01 10:00:00</div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">支付时间</div>
+                        <div class="info-value" th:text="${order.payTime ?: '-'}">-</div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">客户姓名</div>
+                        <div class="info-value" th:text="${order.customerName}">张三</div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">客户电话</div>
+                        <div class="info-value" th:text="${order.customerPhone}">13800138000</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="info-label">客户地址</div>
+                        <div class="info-value" th:text="${order.customerAddress}">北京市朝阳区</div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">订单总金额</div>
+                        <div class="info-value text-danger">¥<span th:text="${order.totalAmount}">100.00</span></div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">优惠金额</div>
+                        <div class="info-value">¥<span th:text="${order.discountAmount}">0.00</span></div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">应付金额</div>
+                        <div class="info-value text-danger">¥<span th:text="${order.payableAmount}">100.00</span></div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="info-label">实付金额</div>
+                        <div class="info-value text-success">¥<span th:text="${order.paidAmount}">100.00</span></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <div class="info-label">备注</div>
+                        <div class="info-value" th:text="${order.remark ?: '无'}">无</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-list-ul"></i> 订单明细
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>商品名称</th>
+                            <th>商品编码</th>
+                            <th>规格</th>
+                            <th>单价</th>
+                            <th>数量</th>
+                            <th>小计金额</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${orderItems}">
+                            <td th:text="${item.productName}">商品A</td>
+                            <td th:text="${item.productCode}">P001</td>
+                            <td th:text="${item.specification ?: '-'}">-</td>
+                            <td>¥<span th:text="${item.unitPrice}">50.00</span></td>
+                            <td th:text="${item.quantity}">2</td>
+                            <td>¥<span th:text="${item.totalAmount}">100.00</span></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(orderItems)}">
+                            <td colspan="6" class="text-center text-muted py-4">暂无明细</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> 操作
+            </div>
+            <div class="card-body">
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success"
+                            th:onclick="'payOrder(' + ${order.id} + ')'"
+                            th:if="${order.orderStatus == T(com.petshop.constant.OrderStatus).PENDING_PAYMENT.getCode()}">
+                        <i class="bi bi-credit-card"></i> 支付订单
+                    </button>
+                    <a th:href="@{/order/ship/{orderId}(orderId=${order.id})}"
+                       class="btn btn-info"
+                       th:if="${T(com.petshop.constant.OrderStatus).fromCode(order.orderStatus).isShippable()}">
+                        <i class="bi bi-truck"></i> 发货
+                    </a>
+                    <button type="button" class="btn btn-warning"
+                            th:onclick="'receiveOrder(' + ${order.id} + ')'"
+                            th:if="${T(com.petshop.constant.OrderStatus).fromCode(order.orderStatus).isReceivable()}">
+                        <i class="bi bi-check2-square"></i> 确认收货
+                    </button>
+                    <button type="button" class="btn btn-danger"
+                            th:onclick="'cancelOrder(' + ${order.id} + ')'"
+                            th:if="${T(com.petshop.constant.OrderStatus).fromCode(order.orderStatus).isCancellable()}">
+                        <i class="bi bi-x-circle"></i> 取消订单
+                    </button>
+                    <a th:href="@{/order/list}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="payForm" th:action="@{/order/pay}" method="post" style="display:none;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="orderId" id="payOrderId">
+    </form>
+    <form id="receiveForm" th:action="@{/order/receive}" method="post" style="display:none;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="orderId" id="receiveOrderId">
+    </form>
+    <form id="cancelForm" th:action="@{/order/cancel}" method="post" style="display:none;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="orderId" id="cancelOrderId">
+    </form>
+
+    <div th:replace="~{fragments/layout :: confirmModal}"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <th:block th:replace="~{fragments/layout :: baseScripts}"></th:block>
+    <script>
+        function payOrder(orderId) {
+            showConfirmModal(
+                '确认支付订单',
+                '确定要支付该订单吗？',
+                function() {
+                    document.getElementById('payOrderId').value = orderId;
+                    document.getElementById('payForm').submit();
+                },
+                true
+            );
+        }
+        
+        function receiveOrder(orderId) {
+            showConfirmModal(
+                '确认收货',
+                '确定要确认收货吗？',
+                function() {
+                    document.getElementById('receiveOrderId').value = orderId;
+                    document.getElementById('receiveForm').submit();
+                },
+                false
+            );
+        }
+        
+        function cancelOrder(orderId) {
+            showConfirmModal(
+                '确认取消订单',
+                '确定要取消该订单吗？此操作不可撤销。',
+                function() {
+                    document.getElementById('cancelOrderId').value = orderId;
+                    document.getElementById('cancelForm').submit();
+                },
+                true
+            );
+        }
+    </script>
+</body>
+</html>
