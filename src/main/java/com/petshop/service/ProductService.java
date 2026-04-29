@@ -1,5 +1,8 @@
 package com.petshop.service;
 
+import com.petshop.constant.AuditStatus;
+import com.petshop.constant.AuditType;
+import com.petshop.constant.ProductStatus;
 import com.petshop.entity.Product;
 import com.petshop.entity.ProductAudit;
 import com.petshop.repository.ProductAuditRepository;
@@ -58,15 +61,15 @@ public class ProductService {
         }
         
         Product product = productOpt.get();
-        if (product.getStatus() == 1) {
+        if (product.getStatus() == ProductStatus.ON_SHELF.getCode()) {
             throw new RuntimeException("商品已上架");
         }
 
         ProductAudit audit = new ProductAudit();
         audit.setProductId(productId);
         audit.setMerchantId(product.getMerchantId());
-        audit.setAuditType(1);
-        audit.setAuditStatus(0);
+        audit.setAuditType(AuditType.PRODUCT_ON_SHELF.getCode());
+        audit.setAuditStatus(AuditStatus.PENDING.getCode());
         audit.setApplicantId(applicantId);
         audit.setApplicantName(applicantName);
         audit.setApplyTime(LocalDateTime.now());
@@ -85,15 +88,15 @@ public class ProductService {
         }
         
         Product product = productOpt.get();
-        if (product.getStatus() != 1) {
+        if (product.getStatus() != ProductStatus.ON_SHELF.getCode()) {
             throw new RuntimeException("商品未上架，无需下架");
         }
 
         ProductAudit audit = new ProductAudit();
         audit.setProductId(productId);
         audit.setMerchantId(product.getMerchantId());
-        audit.setAuditType(2);
-        audit.setAuditStatus(0);
+        audit.setAuditType(AuditType.PRODUCT_OFF_SHELF.getCode());
+        audit.setAuditStatus(AuditStatus.PENDING.getCode());
         audit.setApplicantId(applicantId);
         audit.setApplicantName(applicantName);
         audit.setApplyTime(LocalDateTime.now());
@@ -112,7 +115,7 @@ public class ProductService {
         }
         
         ProductAudit audit = auditOpt.get();
-        if (audit.getAuditStatus() != 0) {
+        if (audit.getAuditStatus() != AuditStatus.PENDING.getCode()) {
             throw new RuntimeException("该审核已处理");
         }
 
@@ -124,15 +127,15 @@ public class ProductService {
         
         productAuditRepository.save(audit);
 
-        if (auditStatus == 1) {
+        if (auditStatus == AuditStatus.APPROVED.getCode()) {
             Optional<Product> productOpt = productRepository.findById(audit.getProductId());
             if (productOpt.isPresent()) {
                 Product product = productOpt.get();
-                if (audit.getAuditType() == 1) {
-                    product.setStatus(1);
+                if (audit.getAuditType() == AuditType.PRODUCT_ON_SHELF.getCode()) {
+                    product.setStatus(ProductStatus.ON_SHELF.getCode());
                     product.setShelfTime(LocalDateTime.now());
-                } else if (audit.getAuditType() == 2) {
-                    product.setStatus(2);
+                } else if (audit.getAuditType() == AuditType.PRODUCT_OFF_SHELF.getCode()) {
+                    product.setStatus(ProductStatus.OFF_SHELF.getCode());
                     product.setOffShelfTime(LocalDateTime.now());
                 }
                 productRepository.save(product);

@@ -1,18 +1,17 @@
 package com.petshop.config;
 
+import com.petshop.context.CustomUserDetails;
+import com.petshop.entity.SysRole;
 import com.petshop.entity.SysUser;
 import com.petshop.repository.SysUserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 用户认证服务
@@ -28,21 +27,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         SysUser user = sysUserRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("用户不存在: " + username));
         
-        List<GrantedAuthority> authorities = new ArrayList<>();
-        if (user.getRoles() != null) {
-            user.getRoles().forEach(role -> {
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getRoleCode()));
-            });
-        }
+        List<String> roles = user.getRoles().stream()
+                .map(SysRole::getRoleCode)
+                .collect(Collectors.toList());
         
-        return new User(
-                user.getUsername(),
-                user.getPassword(),
-                user.getStatus() == 1,
-                true,
-                true,
-                true,
-                authorities
-        );
+        return new CustomUserDetails(user, roles);
     }
 }

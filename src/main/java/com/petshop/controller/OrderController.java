@@ -1,6 +1,10 @@
 package com.petshop.controller;
 
+import com.petshop.constant.OrderStatus;
+import com.petshop.context.UserContext;
 import com.petshop.entity.Orders;
+import com.petshop.exception.NotLoggedInException;
+import com.petshop.exception.PermissionDeniedException;
 import com.petshop.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -25,6 +29,9 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
+    @Autowired
+    private UserContext userContext;
+
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "10") int size,
@@ -33,8 +40,11 @@ public class OrderController {
                        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime,
                        Model model) {
+        
+        Long merchantId = userContext.isMerchantAdmin() ? userContext.getCurrentMerchantId() : null;
+        
         Page<Orders> orderPage = orderService.findOrders(
-                orderNo, null, orderStatus, startTime, endTime,
+                orderNo, merchantId, orderStatus, startTime, endTime,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createTime")));
         
         model.addAttribute("orders", orderPage.getContent());
@@ -44,6 +54,9 @@ public class OrderController {
         model.addAttribute("orderStatus", orderStatus);
         model.addAttribute("startTime", startTime);
         model.addAttribute("endTime", endTime);
+        model.addAttribute("orderStatusEnum", OrderStatus.class);
+        model.addAttribute("pageTitle", "订单管理");
+        model.addAttribute("activeMenu", "order");
         
         return "order/list";
     }
@@ -58,12 +71,19 @@ public class OrderController {
         Orders order = orderOpt.get();
         model.addAttribute("order", order);
         model.addAttribute("orderItems", orderService.findOrderItems(id));
+        model.addAttribute("orderStatusEnum", OrderStatus.class);
+        model.addAttribute("pageTitle", "订单详情");
+        model.addAttribute("activeMenu", "order");
         
         return "order/detail";
     }
 
     @PostMapping("/pay")
     public String pay(@RequestParam Long orderId, RedirectAttributes redirectAttributes) {
+        if (!userContext.isLoggedIn()) {
+            throw new NotLoggedInException("用户未登录");
+        }
+        
         try {
             orderService.payOrder(orderId);
             redirectAttributes.addFlashAttribute("message", "支付成功");
@@ -81,6 +101,8 @@ public class OrderController {
         }
         
         model.addAttribute("order", orderOpt.get());
+        model.addAttribute("pageTitle", "订单发货");
+        model.addAttribute("activeMenu", "order");
         return "order/ship-form";
     }
 
@@ -92,6 +114,11 @@ public class OrderController {
                         @RequestParam String senderPhone,
                         @RequestParam String senderAddress,
                         RedirectAttributes redirectAttributes) {
+        
+        if (!userContext.isLoggedIn()) {
+            throw new NotLoggedInException("用户未登录");
+        }
+        
         try {
             orderService.shipOrder(orderId, logisticsCompany, logisticsNo, 
                     senderName, senderPhone, senderAddress);
@@ -104,6 +131,10 @@ public class OrderController {
 
     @PostMapping("/receive")
     public String receive(@RequestParam Long orderId, RedirectAttributes redirectAttributes) {
+        if (!userContext.isLoggedIn()) {
+            throw new NotLoggedInException("用户未登录");
+        }
+        
         try {
             orderService.receiveOrder(orderId);
             redirectAttributes.addFlashAttribute("message", "收货确认成功");
@@ -115,6 +146,10 @@ public class OrderController {
 
     @PostMapping("/cancel")
     public String cancel(@RequestParam Long orderId, RedirectAttributes redirectAttributes) {
+        if (!userContext.isLoggedIn()) {
+            throw new NotLoggedInException("用户未登录");
+        }
+        
         try {
             orderService.cancelOrder(orderId);
             redirectAttributes.addFlashAttribute("message", "订单已取消");

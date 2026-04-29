@@ -1,5 +1,7 @@
 package com.petshop.service;
 
+import com.petshop.constant.ApprovalOpinion;
+import com.petshop.constant.ApprovalStatus;
 import com.petshop.entity.ApprovalDetail;
 import com.petshop.entity.ApprovalNode;
 import com.petshop.entity.ApprovalProcess;
@@ -118,7 +120,7 @@ public class ApprovalService {
         record.setProcessId(process.getId());
         record.setCurrentNodeId(firstNode.getId());
         record.setCurrentNodeName(firstNode.getNodeName());
-        record.setApprovalStatus(0);
+        record.setApprovalStatus(ApprovalStatus.PENDING.getCode());
         record.setApplicantId(applicantId);
         record.setApplicantName(applicantName);
         record.setApplyTime(LocalDateTime.now());
@@ -139,7 +141,7 @@ public class ApprovalService {
         }
         
         ApprovalRecord record = recordOpt.get();
-        if (record.getApprovalStatus() != 0 && record.getApprovalStatus() != 1) {
+        if (ApprovalStatus.fromCode(record.getApprovalStatus()).isCompleted()) {
             throw new RuntimeException("该审批已处理");
         }
 
@@ -156,7 +158,7 @@ public class ApprovalService {
         detail.setApprovalTime(LocalDateTime.now());
         approvalDetailRepository.save(detail);
 
-        if (approvalOpinion == 1) {
+        if (approvalOpinion == ApprovalOpinion.APPROVED.getCode()) {
             int currentLevel = findCurrentNodeLevel(nodes, record.getCurrentNodeId());
             int maxLevel = nodes.size();
             
@@ -164,16 +166,16 @@ public class ApprovalService {
                 ApprovalNode nextNode = findNextNode(nodes, currentLevel);
                 record.setCurrentNodeId(nextNode.getId());
                 record.setCurrentNodeName(nextNode.getNodeName());
-                record.setApprovalStatus(1);
+                record.setApprovalStatus(ApprovalStatus.IN_PROGRESS.getCode());
             } else {
-                record.setApprovalStatus(2);
+                record.setApprovalStatus(ApprovalStatus.APPROVED.getCode());
             }
-        } else if (approvalOpinion == 2) {
-            record.setApprovalStatus(3);
-        } else if (approvalOpinion == 3) {
+        } else if (approvalOpinion == ApprovalOpinion.REJECTED.getCode()) {
+            record.setApprovalStatus(ApprovalStatus.REJECTED.getCode());
+        } else if (approvalOpinion == ApprovalOpinion.RETURNED.getCode()) {
             record.setCurrentNodeId(nodes.get(0).getId());
             record.setCurrentNodeName(nodes.get(0).getNodeName());
-            record.setApprovalStatus(0);
+            record.setApprovalStatus(ApprovalStatus.PENDING.getCode());
         }
         
         approvalRecordRepository.save(record);

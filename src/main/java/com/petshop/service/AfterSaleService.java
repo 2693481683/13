@@ -1,5 +1,6 @@
 package com.petshop.service;
 
+import com.petshop.constant.AfterSaleStatus;
 import com.petshop.entity.AfterSale;
 import com.petshop.repository.AfterSaleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,7 @@ public class AfterSaleService {
     @Transactional
     public AfterSale applyAfterSale(AfterSale afterSale) {
         afterSale.setAfterSaleNo(generateAfterSaleNo());
-        afterSale.setAfterSaleStatus(0);
+        afterSale.setAfterSaleStatus(AfterSaleStatus.PENDING.getCode());
         afterSale.setApplyTime(LocalDateTime.now());
         return afterSaleRepository.save(afterSale);
     }
@@ -59,7 +60,7 @@ public class AfterSaleService {
         }
         
         AfterSale afterSale = afterSaleOpt.get();
-        if (afterSale.getAfterSaleStatus() != 0) {
+        if (AfterSaleStatus.fromCode(afterSale.getAfterSaleStatus()).isCompleted()) {
             throw new RuntimeException("该售后已处理");
         }
 

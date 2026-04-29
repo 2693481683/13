@@ -1,5 +1,7 @@
 package com.petshop.service;
 
+import com.petshop.constant.CommonConstants;
+import com.petshop.constant.NotificationType;
 import com.petshop.entity.Notification;
 import com.petshop.repository.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,13 +24,13 @@ public class NotificationService {
     private NotificationRepository notificationRepository;
 
     /**
-     * 通知类型常量
+     * 通知类型常量（与 NotificationType 枚举保持一致）
      */
-    public static final int TYPE_STOCK_WARNING = 1;
-    public static final int TYPE_ORDER_SHIP = 2;
-    public static final int TYPE_AFTER_SALE = 3;
-    public static final int TYPE_APPROVAL = 4;
-    public static final int TYPE_ACTIVITY = 5;
+    public static final int TYPE_STOCK_WARNING = NotificationType.STOCK_WARNING.getCode();
+    public static final int TYPE_ORDER_SHIP = NotificationType.ORDER_SHIP.getCode();
+    public static final int TYPE_AFTER_SALE = NotificationType.AFTER_SALE.getCode();
+    public static final int TYPE_APPROVAL = NotificationType.APPROVAL.getCode();
+    public static final int TYPE_ACTIVITY = NotificationType.ACTIVITY.getCode();
 
     /**
      * 分页查询通知
@@ -60,7 +62,7 @@ public class NotificationService {
         notification.setMerchantId(merchantId);
         notification.setReceiverId(receiverId);
         notification.setReceiverName(receiverName);
-        notification.setIsRead(0);
+        notification.setIsRead(CommonConstants.STATUS_DISABLED);
         notification.setPushTime(LocalDateTime.now());
         
         return notificationRepository.save(notification);
@@ -74,7 +76,7 @@ public class NotificationService {
         java.util.Optional<Notification> notificationOpt = notificationRepository.findById(notificationId);
         if (notificationOpt.isPresent()) {
             Notification notification = notificationOpt.get();
-            notification.setIsRead(1);
+            notification.setIsRead(CommonConstants.STATUS_ENABLED);
             notification.setReadTime(LocalDateTime.now());
             notificationRepository.save(notification);
         }
@@ -85,9 +87,9 @@ public class NotificationService {
      */
     @Transactional
     public void markAllAsRead(Long receiverId) {
-        List<Notification> notifications = notificationRepository.findByReceiverIdAndIsRead(receiverId, 0);
+        List<Notification> notifications = notificationRepository.findByReceiverIdAndIsRead(receiverId, CommonConstants.STATUS_DISABLED);
         for (Notification notification : notifications) {
-            notification.setIsRead(1);
+            notification.setIsRead(CommonConstants.STATUS_ENABLED);
             notification.setReadTime(LocalDateTime.now());
             notificationRepository.save(notification);
         }

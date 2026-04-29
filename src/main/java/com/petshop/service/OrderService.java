@@ -1,5 +1,7 @@
 package com.petshop.service;
 
+import com.petshop.constant.DeliveryStatus;
+import com.petshop.constant.OrderStatus;
 import com.petshop.entity.Delivery;
 import com.petshop.entity.OrderItem;
 import com.petshop.entity.Orders;
@@ -71,7 +73,7 @@ public class OrderService {
         }
 
         order.setOrderNo(generateOrderNo());
-        order.setOrderStatus(0);
+        order.setOrderStatus(OrderStatus.PENDING_PAYMENT.getCode());
         order.setCreateTime(LocalDateTime.now());
         
         Orders savedOrder = ordersRepository.save(order);
@@ -95,11 +97,11 @@ public class OrderService {
         }
         
         Orders order = orderOpt.get();
-        if (order.getOrderStatus() != 0) {
+        if (order.getOrderStatus() != OrderStatus.PENDING_PAYMENT.getCode()) {
             throw new RuntimeException("订单状态不正确");
         }
         
-        order.setOrderStatus(1);
+        order.setOrderStatus(OrderStatus.PENDING_SHIPMENT.getCode());
         order.setPayTime(LocalDateTime.now());
         order.setPaidAmount(order.getPayableAmount());
         ordersRepository.save(order);
@@ -119,7 +121,7 @@ public class OrderService {
         }
         
         Orders order = orderOpt.get();
-        if (order.getOrderStatus() != 1) {
+        if (order.getOrderStatus() != OrderStatus.PENDING_SHIPMENT.getCode()) {
             throw new RuntimeException("订单状态不正确，无法发货");
         }
 
@@ -140,12 +142,12 @@ public class OrderService {
         delivery.setReceiverName(order.getCustomerName());
         delivery.setReceiverPhone(order.getCustomerPhone());
         delivery.setReceiverAddress(order.getCustomerAddress());
-        delivery.setDeliveryStatus(1);
+        delivery.setDeliveryStatus(DeliveryStatus.SHIPPED.getCode());
         delivery.setDeliveryTime(LocalDateTime.now());
         
         Delivery savedDelivery = deliveryRepository.save(delivery);
 
-        order.setOrderStatus(2);
+        order.setOrderStatus(OrderStatus.SHIPPED.getCode());
         order.setDeliveryTime(LocalDateTime.now());
         ordersRepository.save(order);
 
@@ -163,19 +165,19 @@ public class OrderService {
         }
         
         Orders order = orderOpt.get();
-        if (order.getOrderStatus() != 2) {
+        if (order.getOrderStatus() != OrderStatus.SHIPPED.getCode()) {
             throw new RuntimeException("订单状态不正确");
         }
 
         Optional<Delivery> deliveryOpt = deliveryRepository.findByOrderId(orderId);
         if (deliveryOpt.isPresent()) {
             Delivery delivery = deliveryOpt.get();
-            delivery.setDeliveryStatus(4);
+            delivery.setDeliveryStatus(DeliveryStatus.RECEIVED.getCode());
             delivery.setReceiveTime(LocalDateTime.now());
             deliveryRepository.save(delivery);
         }
 
-        order.setOrderStatus(4);
+        order.setOrderStatus(OrderStatus.COMPLETED.getCode());
         order.setReceiveTime(LocalDateTime.now());
         ordersRepository.save(order);
     }
@@ -191,11 +193,11 @@ public class OrderService {
         }
         
         Orders order = orderOpt.get();
-        if (order.getOrderStatus() > 1) {
+        if (!OrderStatus.fromCode(order.getOrderStatus()).isCancellable()) {
             throw new RuntimeException("订单已发货，无法取消");
         }
 
-        order.setOrderStatus(5);
+        order.setOrderStatus(OrderStatus.CANCELLED.getCode());
         ordersRepository.save(order);
     }
 

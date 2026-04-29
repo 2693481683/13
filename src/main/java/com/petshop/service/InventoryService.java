@@ -1,5 +1,7 @@
 package com.petshop.service;
 
+import com.petshop.constant.InventoryCheckStatus;
+import com.petshop.constant.InventoryDifferenceType;
 import com.petshop.entity.Inventory;
 import com.petshop.entity.InventoryCheck;
 import com.petshop.entity.InventoryCheckDetail;
@@ -122,7 +124,7 @@ public class InventoryService {
         check.setCheckNo(generateCheckNo());
         check.setMerchantId(merchantId);
         check.setCheckType(checkType);
-        check.setCheckStatus(0);
+        check.setCheckStatus(InventoryCheckStatus.IN_PROGRESS.getCode());
         check.setCheckerId(checkerId);
         check.setCheckerName(checkerName);
         check.setCheckTime(LocalDateTime.now());
@@ -159,11 +161,11 @@ public class InventoryService {
         detail.setDifferenceQuantity(actualQuantity - inventory.getStockQuantity());
         
         if (actualQuantity > inventory.getStockQuantity()) {
-            detail.setDifferenceType(1);
+            detail.setDifferenceType(InventoryDifferenceType.OVER.getCode());
         } else if (actualQuantity < inventory.getStockQuantity()) {
-            detail.setDifferenceType(2);
+            detail.setDifferenceType(InventoryDifferenceType.SHORT.getCode());
         } else {
-            detail.setDifferenceType(3);
+            detail.setDifferenceType(InventoryDifferenceType.NORMAL.getCode());
         }
         
         detail.setCheckRemark(checkRemark);
@@ -185,11 +187,13 @@ public class InventoryService {
         List<InventoryCheckDetail> details = inventoryCheckDetailRepository.findByCheckId(checkId);
         
         int totalCount = details.size();
-        int diffCount = (int) details.stream().filter(d -> d.getDifferenceType() != 3).count();
+        int diffCount = (int) details.stream()
+                .filter(d -> d.getDifferenceType() != InventoryDifferenceType.NORMAL.getCode())
+                .count();
         
         check.setTotalProductCount(totalCount);
         check.setDifferenceCount(diffCount);
-        check.setCheckStatus(1);
+        check.setCheckStatus(InventoryCheckStatus.COMPLETED.getCode());
         
         inventoryCheckRepository.save(check);
         
@@ -203,7 +207,7 @@ public class InventoryService {
         List<InventoryCheckDetail> details = inventoryCheckDetailRepository.findByCheckIdAndDifferenceTypeIsNotNull(check.getId());
         
         for (InventoryCheckDetail detail : details) {
-            if (detail.getDifferenceType() == 2) {
+            if (detail.getDifferenceType() == InventoryDifferenceType.SHORT.getCode()) {
                 Optional<Inventory> inventoryOpt = inventoryRepository.findByProductIdAndMerchantId(
                     detail.getProductId(), check.getMerchantId());
                 
@@ -217,7 +221,7 @@ public class InventoryService {
                         suggestion.setMinStockWarning(inventory.getMinStockWarning());
                         suggestion.setSuggestQuantity(inventory.getMinStockWarning() - detail.getActualQuantity() + 20);
                         suggestion.setSuggestReason("盘点发现库存不足，建议补货");
-                        suggestion.setStatus(0);
+                        suggestion.setStatus(com.petshop.constant.CommonConstants.STATUS_DISABLED);
                         
                         replenishSuggestionRepository.save(suggestion);
                     }

@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>商品列表 - 宠物购物商城管理系统</title>
+    <title th:text="${pageTitle} + ' - 宠物购物商城管理系统'">商品管理 - 宠物购物商城管理系统</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <th:block th:replace="~{fragments/layout :: csrfMeta}"></th:block>
     <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+        }
         body { background-color: #f8f9fa; }
         .sidebar {
             background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
@@ -14,6 +19,7 @@
             position: fixed;
             width: 250px;
             padding-top: 20px;
+            z-index: 1000;
         }
         .sidebar .nav-link {
             color: rgba(255,255,255,0.8);
@@ -22,12 +28,13 @@
             margin: 5px 10px;
             transition: all 0.3s;
         }
-        .sidebar .nav-link:hover {
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
             background-color: rgba(255,255,255,0.2);
             color: white;
         }
         .sidebar .nav-link i { margin-right: 10px; }
-        .main-content { margin-left: 250px; padding: 20px; }
+        .main-content { margin-left: 250px; padding: 20px; min-height: 100vh; }
         .top-nav {
             background: white;
             padding: 15px 30px;
@@ -36,6 +43,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
         .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
         .card-header {
@@ -43,81 +53,94 @@
             padding: 15px 20px; font-weight: bold;
         }
         .table th { background-color: #f8f9fa; font-weight: 600; }
-        .status-0 { color: #ffc107; }
-        .status-1 { color: #28a745; }
-        .status-2 { color: #6c757d; }
         .pagination .page-link { color: #667eea; }
         .pagination .page-item.active .page-link {
             background-color: #667eea; border-color: #667eea;
         }
         .alert { margin-bottom: 20px; }
+        
+        .user-dropdown { position: relative; }
+        .user-dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            min-width: 180px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 8px 0;
+            z-index: 1000;
+        }
+        .user-dropdown:hover .user-dropdown-menu { display: block; }
+        .user-dropdown-menu a {
+            display: block;
+            padding: 8px 16px;
+            color: #333;
+            text-decoration: none;
+        }
+        .user-dropdown-menu a:hover { background-color: #f8f9fa; }
+        .user-dropdown-menu .dropdown-divider {
+            height: 1px; background: #eee; margin: 4px 0;
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-warning { color: #ffc107; background: #fff3cd; }
+        .status-success { color: #198754; background: #d1e7dd; }
+        .status-secondary { color: #6c757d; background: #e2e3e5; }
     </style>
 </head>
 <body>
-    <!-- 侧边栏 -->
-    <div class="sidebar">
-        <div class="text-center mb-4">
-            <h4 class="text-white">🐾 宠物商城管理</h4>
-        </div>
-        <nav class="nav flex-column">
-            <a class="nav-link" th:href="@{/dashboard}">
-                <i class="bi bi-speedometer2"></i> 仪表盘
-            </a>
-            <a class="nav-link active" th:href="@{/product/list}">
-                <i class="bi bi-box-seam"></i> 商品管理
-            </a>
-            <a class="nav-link" th:href="@{/product/audit/list}">
-                <i class="bi bi-check2-square"></i> 商品审核
-            </a>
-            <a class="nav-link" th:href="@{/order/list}">
-                <i class="bi bi-receipt"></i> 订单管理
-            </a>
-            <a class="nav-link" th:href="@{/inventory/list}">
-                <i class="bi bi-archive"></i> 库存管理
-            </a>
-            <a class="nav-link" th:href="@{/inventory/check/list}">
-                <i class="bi bi-clipboard-check"></i> 库存盘点
-            </a>
-            <a class="nav-link" th:href="@{/after-sale/list}">
-                <i class="bi bi-arrow-counterclockwise"></i> 售后管理
-            </a>
-            <a class="nav-link" th:href="@{/merchant-quota/list}">
-                <i class="bi bi-currency-dollar"></i> 额度管理
-            </a>
-            <a class="nav-link" th:href="@{/approval/list}">
-                <i class="bi bi-file-earmark-text"></i> 审批管理
-            </a>
-            <a class="nav-link" th:href="@{/notification/list}">
-                <i class="bi bi-bell"></i> 通知提醒
-            </a>
-        </nav>
-    </div>
+    <div th:replace="~{fragments/layout :: sidebar(activeMenu=${activeMenu})}"></div>
 
-    <!-- 主内容区 -->
     <div class="main-content">
         <div class="top-nav">
-            <h5 class="mb-0">商品管理</h5>
-            <div class="d-flex align-items-center">
+            <h5 class="mb-0" th:text="${pageTitle}">商品管理</h5>
+            <div class="d-flex align-items-center gap-3">
                 <a th:href="@{/product/add}" class="btn btn-primary me-2">
                     <i class="bi bi-plus-circle"></i> 新增商品
                 </a>
-                <a th:href="@{/logout}" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-box-arrow-right"></i> 退出
+                <a th:href="@{/notification/list}" class="position-relative text-decoration-none">
+                    <i class="bi bi-bell fs-5 text-secondary"></i>
+                    <span th:if="${currentUser != null and currentUser.unreadCount != null and currentUser.unreadCount > 0}"
+                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                          style="font-size: 10px; padding: 3px 6px;">
+                        <span th:text="${currentUser.unreadCount}">0</span>
+                    </span>
                 </a>
+                <div class="user-dropdown">
+                    <a href="javascript:void(0)" class="text-decoration-none text-dark">
+                        <i class="bi bi-person-circle fs-5"></i>
+                        <span class="ms-1" th:text="${currentUser != null ? currentUser.realName : '用户'}">用户</span>
+                        <i class="bi bi-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="user-dropdown-menu">
+                        <div class="px-3 py-2 border-bottom">
+                            <div class="fw-bold" th:text="${currentUser != null ? currentUser.realName : '用户'}">用户</div>
+                            <div class="text-muted small" th:text="${currentUser != null ? currentUser.username : ''}">用户名</div>
+                        </div>
+                        <a th:href="@{/dashboard}"><i class="bi bi-speedometer2 me-2"></i> 我的工作台</a>
+                        <a href="javascript:void(0)"><i class="bi bi-gear me-2"></i> 系统设置</a>
+                        <div class="dropdown-divider"></div>
+                        <form th:action="@{/logout}" method="post" style="margin: 0;">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button type="submit" class="w-100 text-start border-0 bg-transparent px-3 py-2 text-danger"
+                                    style="cursor: pointer;">
+                                <i class="bi bi-box-arrow-right me-2"></i> 退出登录
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- 消息提示 -->
-        <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> <span th:text="${message}"></span>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-circle"></i> <span th:text="${error}"></span>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+        <div th:replace="~{fragments/layout :: alerts}"></div>
 
-        <!-- 搜索表单 -->
         <div class="card mb-4">
             <div class="card-body">
                 <form th:action="@{/product/list}" method="get" class="row g-3">
@@ -133,16 +156,17 @@
                             <option th:each="cat : ${categories}" 
                                     th:value="${cat.id}" 
                                     th:text="${cat.categoryName}"
-                                    th:selected="${categoryId != null && categoryId == cat.id}"></option>
+                                    th:selected="${categoryId != null and categoryId == cat.id}"></option>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">商品状态</label>
                         <select name="status" class="form-select">
                             <option value="">全部状态</option>
-                            <option value="0" th:selected="${status != null && status == 0}">待上架</option>
-                            <option value="1" th:selected="${status != null && status == 1}">已上架</option>
-                            <option value="2" th:selected="${status != null && status == 2}">已下架</option>
+                            <option th:each="s : ${productStatusDict}"
+                                    th:value="${s.code}"
+                                    th:text="${s.description}"
+                                    th:selected="${status != null and status == s.code}"></option>
                         </select>
                     </div>
                     <div class="col-md-3 d-flex align-items-end">
@@ -157,7 +181,6 @@
             </div>
         </div>
 
-        <!-- 商品列表 -->
         <div class="card">
             <div class="card-header">
                 <i class="bi bi-box-seam"></i> 商品列表
@@ -183,8 +206,8 @@
                             <td>¥<span th:text="${product.price}">100.00</span></td>
                             <td th:text="${product.unit}">件</td>
                             <td>
-                                <span th:class="'status-' + ${product.status}"
-                                      th:text="${product.status == 0 ? '待上架' : (product.status == 1 ? '已上架' : '已下架')}">
+                                <span th:class="'status-badge status-' + ${getProductStatusStyle(product.status)}"
+                                      th:text="${getProductStatusDesc(product.status)}">
                                     已上架
                                 </span>
                             </td>
@@ -197,12 +220,12 @@
                                 </a>
                                 <button type="button" class="btn btn-sm btn-outline-success me-1"
                                         th:onclick="'applyOnShelf(' + ${product.id} + ')'"
-                                        th:if="${product.status == 0}">
+                                        th:if="${T(com.petshop.constant.ProductStatus).fromCode(product.status).canApplyOnShelf()}">
                                     <i class="bi bi-arrow-up-circle"></i> 申请上架
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-warning"
                                         th:onclick="'applyOffShelf(' + ${product.id} + ')'"
-                                        th:if="${product.status == 1}">
+                                        th:if="${T(com.petshop.constant.ProductStatus).fromCode(product.status).canApplyOffShelf()}">
                                     <i class="bi bi-arrow-down-circle"></i> 申请下架
                                 </button>
                             </td>
@@ -213,7 +236,6 @@
                     </tbody>
                 </table>
 
-                <!-- 分页 -->
                 <div th:if="${totalPages > 1}" class="d-flex justify-content-between align-items-center mt-4">
                     <span class="text-muted">共 <span th:text="${totalPages}">1</span> 页</span>
                     <nav>
@@ -240,31 +262,42 @@
         </div>
     </div>
 
-    <!-- 申请上架/下架的表单 -->
     <form id="applyOnShelfForm" th:action="@{/product/apply-on-shelf}" method="post" style="display:none;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="productId" id="applyProductId">
-        <input type="hidden" name="applicantId" value="1">
-        <input type="hidden" name="applicantName" value="管理员">
     </form>
     <form id="applyOffShelfForm" th:action="@{/product/apply-off-shelf}" method="post" style="display:none;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="productId" id="offShelfProductId">
-        <input type="hidden" name="applicantId" value="1">
-        <input type="hidden" name="applicantName" value="管理员">
     </form>
 
+    <div th:replace="~{fragments/layout :: confirmModal}"></div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <th:block th:replace="~{fragments/layout :: baseScripts}"></th:block>
     <script>
         function applyOnShelf(productId) {
-            if (confirm('确定要申请上架该商品吗？')) {
-                document.getElementById('applyProductId').value = productId;
-                document.getElementById('applyOnShelfForm').submit();
-            }
+            showConfirmModal(
+                '确认申请上架',
+                '确定要申请上架该商品吗？',
+                function() {
+                    document.getElementById('applyProductId').value = productId;
+                    document.getElementById('applyOnShelfForm').submit();
+                },
+                false
+            );
         }
+        
         function applyOffShelf(productId) {
-            if (confirm('确定要申请下架该商品吗？')) {
-                document.getElementById('offShelfProductId').value = productId;
-                document.getElementById('applyOffShelfForm').submit();
-            }
+            showConfirmModal(
+                '确认申请下架',
+                '确定要申请下架该商品吗？',
+                function() {
+                    document.getElementById('offShelfProductId').value = productId;
+                    document.getElementById('applyOffShelfForm').submit();
+                },
+                true
+            );
         }
     </script>
 </body>
